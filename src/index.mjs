@@ -6,9 +6,11 @@
  *  - search_plans: query 95+ CAD-verified 3D plans from /catalog.json
  *  - get_plan_spec: fetch clean Markdown plan summary from /plans/<slug>.md
  *  - build_cut_list_url: build pre-filled 1D, 2D, or Mixed-Mode optimizer deep links
- *  - check_shelf_sag: Euler-Bernoulli deflection check for 23/32" US & 18mm UK/AU plywood
+ *  - check_shelf_sag: Euler-Bernoulli deflection + 5-10 yr creep for 23/32" US, 18mm UK/AU, MDF, melamine & hardwoods
+ *  - calculate_epoxy_finish: Epoxy pour volume (Part A/B splits) & multi-coat wood finish coverage
+ *  - generate_tote_rack_cut_list: Brand-matched 27-gallon tote rack 2x4 cut list (HDX, Costco, Lowe's) + optimizer link
  *  - convert_us_to_uk_au_lumber: real dressed dimensions & joint-drift reference
- *  - get_platform_info: verified USD pricing (/pricing.md), creator terms (/creators/index.md), or /llms.txt
+ *  - get_platform_info: verified USD pricing (/pricing.md), creator terms (/creators/index.md), guides, comparisons, or /llms.txt
  *
  * Zero private geometry vaults, raw meshes, or paid PDFs are accessed.
  * Zero external runtime dependencies (Node.js >= 20).
@@ -17,7 +19,7 @@
 import { createInterface } from "node:readline";
 
 const SITE_URL = (process.env.SAWDUST_BASE_URL || "https://sawdustplans.com").replace(/\/+$/, "");
-const SERVER_INFO = { name: "sawdust-plans-mcp", version: "1.0.0" };
+const SERVER_INFO = { name: "sawdust-plans-mcp", version: "1.1.0" };
 const SUPPORTED_PROTOCOL = "2024-11-05";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
@@ -84,7 +86,7 @@ const LUMBER_MAP = [
 
 async function fetchJson(url) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "sawdust-plans-mcp/1.0 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
+    headers: { "User-Agent": "sawdust-plans-mcp/1.1 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
   return res.json();
@@ -92,7 +94,7 @@ async function fetchJson(url) {
 
 async function fetchText(url) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "sawdust-plans-mcp/1.0 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
+    headers: { "User-Agent": "sawdust-plans-mcp/1.1 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
   return res.text();
@@ -108,7 +110,14 @@ async function getCatalog() {
   return data;
 }
 
-export function checkShelfSag({ span_in, depth_in = 12, load_lb_per_ft = 25, material = "ply_23_32", front_edging = false }) {
+export function checkShelfSag({
+  span_in,
+  depth_in = 11.25,
+  load_lb_per_ft = 25,
+  material = "ply_23_32",
+  front_edging = false,
+  center_divider = false,
+}) {
   const L = Number(span_in);
   const b = Number(depth_in);
   const wPerFt = Number(load_lb_per_ft);
@@ -116,58 +125,212 @@ export function checkShelfSag({ span_in, depth_in = 12, load_lb_per_ft = 25, mat
   if (!Number.isFinite(b) || b <= 0 || b > 48) throw new Error("depth_in must be between 1 and 48 inches.");
   if (!Number.isFinite(wPerFt) || wPerFt <= 0 || wPerFt > 200) throw new Error("load_lb_per_ft must be between 1 and 200.");
 
-  // Material properties (E in psi, t in inches) — matches woodworking-plan-accuracy-benchmark
+  // Material properties (E in psi, t in inches, 5-10 yr viscoelastic creep multiplier) — matches sawdustplans.com/tools/shelf-sag-calculator/
   const specs = {
-    ply_23_32: { label: '3/4" US cabinet plywood (23/32" = 0.71875" actual)', t: 0.71875, E: 1_200_000 },
-    ply_18mm: { label: "18 mm UK/AU birch plywood (0.7087 in)", t: 18 / 25.4, E: 1_200_000 },
-    ply_15_32: { label: '1/2" US plywood (15/32" = 0.46875" actual)', t: 0.46875, E: 1_200_000 },
-    mdf_3_4: { label: '3/4" MDF (0.750" actual)', t: 0.75, E: 500_000 },
-    pine_3_4: { label: '3/4" solid pine (0.750" actual)', t: 0.75, E: 1_240_000 },
-    oak_3_4: { label: '3/4" solid red oak (0.750" actual)', t: 0.75, E: 1_820_000 },
+    ply_23_32: { label: '3/4" US cabinet plywood (23/32" = 0.71875" actual)', t: 0.71875, E: 1_400_000, creep: 1.5, slug: "ply_23_32" },
+    ply_18mm: { label: "18 mm UK/AU birch plywood (0.7087 in)", t: 18 / 25.4, E: 1_400_000, creep: 1.5, slug: "ply_18mm" },
+    ply_15_32: { label: '1/2" US plywood (15/32" = 0.46875" actual)', t: 0.46875, E: 1_400_000, creep: 1.5, slug: "ply_15_32" },
+    mdf_3_4: { label: '3/4" MDF (0.750" actual)', t: 0.75, E: 500_000, creep: 2.0, slug: "mdf_3_4" },
+    pb_3_4: { label: '3/4" Melamine / Particleboard (0.750" actual)', t: 0.75, E: 450_000, creep: 2.0, slug: "pb_3_4" },
+    pine_3_4: { label: '3/4" solid white pine (0.750" actual)', t: 0.75, E: 1_240_000, creep: 1.5, slug: "pine_3_4" },
+    oak_3_4: { label: '3/4" solid red oak (0.750" actual)', t: 0.75, E: 1_820_000, creep: 1.5, slug: "red_oak_3_4" },
+    red_oak_3_4: { label: '3/4" solid red oak (0.750" actual)', t: 0.75, E: 1_820_000, creep: 1.5, slug: "red_oak_3_4" },
+    hard_maple_3_4: { label: '3/4" solid hard maple (0.750" actual)', t: 0.75, E: 1_830_000, creep: 1.5, slug: "hard_maple_3_4" },
   };
   const mat = specs[material] || specs.ply_23_32;
 
+  const hasDiv = Boolean(center_divider);
+  const effSpan = hasDiv ? L / 2 : L;
   // Simply-supported uniformly distributed load: delta = 5 * W * L^3 / (384 * E * I)
-  const W = wPerFt * (L / 12);
-  let I = (b * Math.pow(mat.t, 3)) / 12;
+  const W = wPerFt * (effSpan / 12);
+  const iShelf = (b * Math.pow(mat.t, 3)) / 12;
+  let ei = mat.E * iShelf;
 
   if (front_edging) {
-    // Parallel-axis theorem with 3/4" wide x 1-1/2" tall solid hardwood front cleat flush at top
+    // Transformed-section parallel-axis theorem with glued 3/4" wide x 1-1/2" tall solid hardwood front cleat flush at top
+    const eEdge = Math.max(mat.E, 1_400_000);
+    const n = eEdge / mat.E;
     const bE = 0.75;
     const hE = 1.5;
     const aP = b * mat.t;
-    const aE = bE * hE;
+    const aE = n * bE * hE;
     const yP = mat.t / 2;
     const yE = hE / 2;
     const yBar = (aP * yP + aE * yE) / (aP + aE);
-    const iP = (b * Math.pow(mat.t, 3)) / 12 + aP * Math.pow(yP - yBar, 2);
-    const iE = (bE * Math.pow(hE, 3)) / 12 + aE * Math.pow(yE - yBar, 2);
-    // Approximate composite stiffness using same E conservative baseline
-    I = iP + iE;
+    const iP = iShelf + aP * Math.pow(yP - yBar, 2);
+    const iE = n * ((bE * Math.pow(hE, 3)) / 12) + aE * Math.pow(yE - yBar, 2);
+    ei = mat.E * (iP + iE);
   }
 
-  const deflectionIn = (5 * W * Math.pow(L, 3)) / (384 * mat.E * I);
-  const limitIn = 0.02 * (L / 12); // WoodBin Sagulator acceptable limit: 0.02 in/ft
-  const passes = deflectionIn <= limitIn;
+  const deflectionIn = (5 * W * Math.pow(effSpan, 3)) / (384 * ei);
+  const creepIn = deflectionIn * mat.creep;
+  const limitIn = 0.02 * (effSpan / 12); // WoodBin Sagulator acceptable limit: 0.02 in/ft
+  const passes = deflectionIn <= limitIn + 0.00005;
+
+  const calcUrl = `${SITE_URL}/tools/shelf-sag-calculator/?unit=in&mat=${mat.slug}&span=${L}&depth=${b}&load=${wPerFt}&edging=${front_edging ? "1.5" : "0"}&div=${hasDiv ? "1" : "0"}`;
 
   return {
     material: mat.label,
     front_edging_applied: Boolean(front_edging),
+    center_divider_applied: hasDiv,
     span_in: L,
+    effective_bay_in: effSpan,
     span_mm: Math.round(L * 25.4),
     depth_in: b,
-    total_load_lb: Number(W.toFixed(1)),
+    total_shelf_load_lb: Number((wPerFt * (L / 12)).toFixed(1)),
     deflection_in: Number(deflectionIn.toFixed(4)),
     deflection_mm: Number((deflectionIn * 25.4).toFixed(2)),
+    creep_multiplier: mat.creep,
+    creep_5_10yr_in: Number(creepIn.toFixed(4)),
+    creep_5_10yr_mm: Number((creepIn * 25.4).toFixed(2)),
     acceptable_limit_in: Number(limitIn.toFixed(4)),
     passes_sagulator_limit: passes,
     recommendation: passes
-      ? "Passes the 0.02 in/ft visible-sag limit."
+      ? hasDiv
+        ? "Passes the 0.02 in/ft visible-sag limit (center divider cuts uniform-load deflection by 16x)."
+        : "Passes the 0.02 in/ft visible-sag limit."
       : front_edging
         ? "Still exceeds 0.02 in/ft even with a 1-1/2 in front cleat — add a center divider or back cleat."
         : "Exceeds 0.02 in/ft visible-sag limit — glue a 3/4 in x 1-1/2 in solid hardwood front edging strip or add a center divider.",
+    calculator_url: calcUrl,
     benchmark_url: `${SITE_URL}/research/2026-woodworking-plan-accuracy-audit/`,
     note: "Non-structural shop estimate based on Euler-Bernoulli simply-supported beam math. Verify critical loads independently.",
+  };
+}
+
+export function calculateEpoxyFinish({
+  mode = "epoxy",
+  length_in = 48,
+  width_in = 24,
+  depth_in = 0.125,
+  waste_pct = 10,
+  mix_ratio = "1:1",
+  area_sq_ft,
+  finish_type = "polyurethane",
+  coats = 2,
+}) {
+  const waste = Math.max(0, Math.min(50, Number(waste_pct) || 0));
+  if (mode === "finish") {
+    const sqFt = Number(area_sq_ft) > 0 ? Number(area_sq_ft) : (Number(length_in) * Number(width_in)) / 144;
+    if (!Number.isFinite(sqFt) || sqFt <= 0) throw new Error("Provide positive area_sq_ft or length_in/width_in.");
+    const nCoats = Math.max(1, Math.min(10, Math.round(Number(coats) || 2)));
+    const rates = {
+      polyurethane: { label: "Polyurethane / Polycrylic", sqFtPerQt: 125 },
+      hardwax_oil: { label: "Hardwax Oil (e.g. Rubio Monocoat / Osmo)", sqFtPerQt: 378 },
+      stain: { label: "Wood Stain / Dye", sqFtPerQt: 150 },
+      latex_paint: { label: "Cabinet Enamel / Latex Paint", sqFtPerQt: 100 },
+    };
+    const spec = rates[finish_type] || rates.polyurethane;
+    const totalSqFt = sqFt * nCoats;
+    const quartsNeeded = (totalSqFt / spec.sqFtPerQt) * (1 + waste / 100);
+    const flOz = quartsNeeded * 32;
+    return {
+      mode: "finish",
+      finish: spec.label,
+      area_sq_ft: Number(sqFt.toFixed(2)),
+      coats: nCoats,
+      total_coverage_sq_ft: Number(totalSqFt.toFixed(1)),
+      waste_pct: waste,
+      quarts_needed: Number(quartsNeeded.toFixed(2)),
+      gallons_needed: Number((quartsNeeded / 4).toFixed(2)),
+      fl_oz_needed: Number(flOz.toFixed(1)),
+      ml_needed: Math.round(flOz * 29.5735),
+      suggested_purchase: quartsNeeded <= 0.5 ? "1 pint (16 fl oz)" : quartsNeeded <= 1 ? "1 quart (32 fl oz)" : quartsNeeded <= 4 ? `${Math.ceil(quartsNeeded)} quarts or 1 gallon` : `${Math.ceil(quartsNeeded / 4)} gallons`,
+      calculator_url: `${SITE_URL}/tools/epoxy-finish-calculator/`,
+    };
+  }
+
+  const L = Number(length_in);
+  const W = Number(width_in);
+  const D = Number(depth_in);
+  if (!Number.isFinite(L) || L <= 0 || !Number.isFinite(W) || W <= 0 || !Number.isFinite(D) || D <= 0) {
+    throw new Error("length_in, width_in, and depth_in must all be positive numbers.");
+  }
+  const cubicIn = L * W * D;
+  const netGal = cubicIn / 231;
+  const totalGal = netGal * (1 + waste / 100);
+  const totalFlOz = totalGal * 128;
+  const totalMl = totalFlOz * 29.5735;
+  const is2to1 = mix_ratio === "2:1";
+  const partAFlOz = is2to1 ? (totalFlOz * 2) / 3 : totalFlOz / 2;
+  const partBFlOz = is2to1 ? totalFlOz / 3 : totalFlOz / 2;
+
+  return {
+    mode: "epoxy",
+    dimensions_in: { length: L, width: W, depth: D },
+    cubic_inches: Number(cubicIn.toFixed(2)),
+    waste_pct: waste,
+    mix_ratio: is2to1 ? "2:1 (Deep Pour / Casting)" : "1:1 (Tabletop / Flood Coat)",
+    total_fl_oz: Number(totalFlOz.toFixed(1)),
+    total_gallons: Number(totalGal.toFixed(3)),
+    total_liters: Number((totalMl / 1000).toFixed(2)),
+    part_a_resin_fl_oz: Number(partAFlOz.toFixed(1)),
+    part_b_hardener_fl_oz: Number(partBFlOz.toFixed(1)),
+    exotherm_safety_note:
+      D > 0.25 && !is2to1
+        ? "Depth exceeds 1/4 in: standard 1:1 tabletop epoxy can overheat, yellow, or crack — switch to slow-cure 2:1 deep-pour casting resin or pour in 1/8-1/4 in layers."
+        : "Follow resin datasheet max pour depth and room temperature (typically 70-75 F); always wear nitrile gloves and ventilate.",
+    calculator_url: `${SITE_URL}/tools/epoxy-finish-calculator/`,
+  };
+}
+
+export function generateToteRackCutList({ brand = "hdx", cols = 4, rows = 3 } = {}) {
+  const brands = {
+    hdx: { name: "Home Depot HDX (27-Gal Black & Yellow)", bay: 20.125, tier: 16.75, extraH: 7.0, depth: 28.5 },
+    costco: { name: "Costco Greenmade (27-Gal Tough Tote)", bay: 20.625, tier: 17.0, extraH: 2.5, depth: 30.125 },
+    lowes: { name: "Lowe's Commander / Sam's Member's Mark (27-Gal)", bay: 21.125, tier: 17.25, extraH: 4.25, depth: 30.625 },
+  };
+  const key = brands[brand] ? brand : "hdx";
+  const cfg = brands[key];
+  const c = Math.max(2, Math.min(5, Math.round(Number(cols) || 4)));
+  const r = Math.max(2, Math.min(4, Math.round(Number(rows) || 3)));
+
+  const widthIn = Number((c * cfg.bay + (c + 1) * 1.5).toFixed(3));
+  const heightIn = Number((r * cfg.tier + cfg.extraH).toFixed(3));
+  const depthIn = cfg.depth;
+  const cleatIn = Number((depthIn - 3.0).toFixed(3));
+  const nPosts = 2 * (c + 1);
+  const nRails = 2 * r;
+  const nCleats = (c + 1) * r;
+  const stockIn = Math.max(widthIn, heightIn) > 95 ? 120 : 96;
+
+  // Deterministic 1D First-Fit Decreasing bin pack with 1/8" (0.125") saw kerf
+  const allLens = [...Array(nPosts).fill(heightIn), ...Array(nRails).fill(widthIn), ...Array(nCleats).fill(cleatIn)].sort((a, b) => b - a);
+  const bins = [];
+  for (const len of allLens) {
+    let placed = false;
+    for (let i = 0; i < bins.length; i++) {
+      if (bins[i] + len + 0.125 <= stockIn) {
+        bins[i] += len + 0.125;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) bins.push(len);
+  }
+
+  const optimizerUrl = `${SITE_URL}/tools/cut-list-optimizer/?mode=boards&unit=in&stock=${stockIn}&kerf=0.125&parts=Post:${heightIn}x${nPosts},Rail:${widthIn}x${nRails},CrossCleat:${cleatIn}x${nCleats}`;
+
+  return {
+    brand: cfg.name,
+    capacity_totes: c * r,
+    grid: { columns_wide: c, rows_high: r },
+    overall_footprint_in: { width: widthIn, height: heightIn, depth: depthIn },
+    straight_90deg_cuts_2x4: [
+      { part: "Vertical Posts", qty: nPosts, length_in: heightIn },
+      { part: "Front/Back Horizontal Rails", qty: nRails, length_in: widthIn },
+      { part: "Front-to-Back Cross Cleats", qty: nCleats, length_in: cleatIn },
+    ],
+    lumber_needed: {
+      stock_size: stockIn === 120 ? '10 ft (120") 2x4s' : '8 ft (96") 2x4s',
+      boards_count: bins.length,
+      kerf_in: 0.125,
+      splices_required: 0,
+    },
+    optimizer_url: optimizerUrl,
+    guide_url: `${SITE_URL}/guides/27-gallon-tote-storage-rack-2x4-cut-list/`,
+    flat_shelf_3d_plan_url: `${SITE_URL}/plans/12-bin-27-gallon-tote-rack/`,
+    safety_note: "Always measure one physical tote with lid snapped on before cutting, and anchor tall loaded tote racks into garage wall studs.",
   };
 }
 
@@ -312,20 +475,53 @@ const TOOLS = [
   {
     name: "check_shelf_sag",
     description:
-      "Calculate closed-form Euler-Bernoulli shelf sag deflection for US 23/32\" plywood, UK/AU 18mm plywood, MDF, pine, or oak (bare or with a 3/4\" x 1-1/2\" front hardwood stiffener) against the 0.02 in/ft acceptable sag limit.",
+      "Calculate closed-form Euler-Bernoulli shelf sag deflection PLUS 5-10 year viscoelastic creep (1.5x ply/hardwood, 2.0x MDF/melamine) for US 23/32\" plywood, UK/AU 18mm plywood, MDF, melamine/particleboard, pine, red oak, or hard maple, with optional glued 3/4\" x 1-1/2\" front cleat or center divider.",
     inputSchema: {
       type: "object",
       required: ["span_in"],
       properties: {
         span_in: { type: "number", description: "Unsupported shelf span in inches (e.g. 36)." },
-        depth_in: { type: "number", description: "Shelf depth in inches (default 12)." },
+        depth_in: { type: "number", description: "Shelf depth in inches (default 11.25)." },
         load_lb_per_ft: { type: "number", description: "Uniform load in lb/ft (default 25 lb/ft for hardcover books; 35–40 for vinyl records)." },
         material: {
           type: "string",
-          enum: ["ply_23_32", "ply_18mm", "ply_15_32", "mdf_3_4", "pine_3_4", "oak_3_4"],
+          enum: ["ply_23_32", "ply_18mm", "ply_15_32", "mdf_3_4", "pb_3_4", "pine_3_4", "oak_3_4", "red_oak_3_4", "hard_maple_3_4"],
           description: "Shelf material (default ply_23_32).",
         },
         front_edging: { type: "boolean", description: "Include glued 3/4\" x 1-1/2\" solid hardwood front cleat (default false)." },
+        center_divider: { type: "boolean", description: "Include vertical center divider (halves span -> 16x stiffer; default false)." },
+      },
+    },
+  },
+  {
+    name: "calculate_epoxy_finish",
+    description:
+      "Calculate exact epoxy resin pour volume (gallons, fl oz, mL, Part A/B mix splits, 10% waste margin, and exothermic pour-depth warnings) OR multi-coat wood finish coverage (polyurethane, hardwax oil, stain, latex paint).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["epoxy", "finish"], description: "Calculation mode (default: epoxy)." },
+        length_in: { type: "number", description: "Surface or river-channel length in inches (default 48)." },
+        width_in: { type: "number", description: "Surface or river-channel width in inches (default 24)." },
+        depth_in: { type: "number", description: "Epoxy pour depth in inches (e.g. 0.0625 seal, 0.125 flood, 1.5 deep pour)." },
+        waste_pct: { type: "number", description: "Waste/overage margin percent (default 10)." },
+        mix_ratio: { type: "string", enum: ["1:1", "2:1"], description: "Epoxy Part A:B mix ratio (default 1:1)." },
+        area_sq_ft: { type: "number", description: "For finish mode: total project surface area in square feet." },
+        finish_type: { type: "string", enum: ["polyurethane", "hardwax_oil", "stain", "latex_paint"], description: "Finish type for finish mode." },
+        coats: { type: "number", description: "Number of finish coats (default 2)." },
+      },
+    },
+  },
+  {
+    name: "generate_tote_rack_cut_list",
+    description:
+      "Generate a straight-cut 90-degree 2x4 garage tote rack cut list matched to Home Depot HDX, Costco Greenmade, or Lowe's Commander 27-gallon bins (2x2 up to 5x4 bins), with kerf-packed 8 ft/10 ft board counts and a 1-click Cut List Optimizer URL.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        brand: { type: "string", enum: ["hdx", "costco", "lowes"], description: "27-gallon tote brand (default: hdx)." },
+        cols: { type: "number", description: "Columns wide (2 to 5; default 4)." },
+        rows: { type: "number", description: "Rows high (2 to 4; default 3)." },
       },
     },
   },
@@ -349,7 +545,22 @@ const TOOLS = [
       properties: {
         topic: {
           type: "string",
-          enum: ["pricing", "creators", "affiliates", "plan_shops", "accuracy_study", "llms_txt"],
+          enum: [
+            "pricing",
+            "creators",
+            "affiliates",
+            "plan_shops",
+            "accuracy_study",
+            "llms_txt",
+            "llms_full",
+            "shelf_sag",
+            "epoxy_finish",
+            "tote_rack",
+            "sketchup_alternatives",
+            "cut_list_optimizers",
+            "sell_plans",
+            "metric_uk_au",
+          ],
           description: "Which official Markdown page to retrieve (default: pricing).",
         },
       },
@@ -405,6 +616,14 @@ async function handleToolCall(name, args = {}) {
     return checkShelfSag(args);
   }
 
+  if (name === "calculate_epoxy_finish") {
+    return calculateEpoxyFinish(args);
+  }
+
+  if (name === "generate_tote_rack_cut_list") {
+    return generateToteRackCutList(args);
+  }
+
   if (name === "convert_us_to_uk_au_lumber") {
     return convertUsToUkAuLumber(args);
   }
@@ -417,6 +636,14 @@ async function handleToolCall(name, args = {}) {
       affiliates: "/affiliates.md",
       accuracy_study: "/research/2026-woodworking-plan-accuracy-audit.md",
       llms_txt: "/llms.txt",
+      llms_full: "/llms-full.txt",
+      shelf_sag: "/tools/shelf-sag-calculator.md",
+      epoxy_finish: "/tools/epoxy-finish-calculator.md",
+      tote_rack: "/guides/27-gallon-tote-storage-rack-2x4-cut-list.md",
+      sketchup_alternatives: "/compare/sketchup-alternatives-for-woodworking.md",
+      cut_list_optimizers: "/compare/best-cut-list-optimizers.md",
+      sell_plans: "/compare/sell-woodworking-plans.md",
+      metric_uk_au: "/compare/best-woodworking-plans-apps-metric-uk-au.md",
     };
     const rel = map[args.topic || "pricing"] || "/pricing.md";
     return await fetchText(`${SITE_URL}${rel}`);

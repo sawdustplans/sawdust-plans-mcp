@@ -6,16 +6,18 @@ A lightweight, **read-only**, zero-dependency [Model Context Protocol (MCP)](htt
 
 ---
 
-## Included Tools (6)
+## Included Tools (8)
 
 | Tool | What It Does | Public Source |
 |---|---|---|
 | `search_plans` | Search & filter 95+ interactive 3D Sawdust Originals by keyword, category, difficulty, moving parts, or max dimensions (in/mm). | `https://sawdustplans.com/catalog.json` |
 | `get_plan_spec` | Retrieve the clean Markdown spec twin for any Sawdust Original (exact dimensions, part/fastener counts, build hours, URLs). | `https://sawdustplans.com/plans/<slug>.md` |
 | `build_cut_list_url` | Build a clickable, pre-filled **1D boards**, **2D plywood sheets**, or **Mixed Mode (4×8 sheets + 2×4 boards combined)** kerf-aware optimizer link (US, UK `2440×1220 mm`, AU `2400×1200 mm`). | `https://sawdustplans.com/tools/cut-list-optimizer/` |
-| `check_shelf_sag` | Run closed-form Euler–Bernoulli deflection math on US `23/32"` ply, UK/AU `18 mm` ply, MDF, pine, or oak (bare vs. `3/4" × 1-1/2"` front hardwood edging) against the `0.02 in/ft` visible-sag limit. | [`https://sawdustplans.com/tools/shelf-sag-calculator/`](https://sawdustplans.com/tools/shelf-sag-calculator/) |
+| `check_shelf_sag` | Run closed-form Euler–Bernoulli deflection + **5–10 yr viscoelastic creep** (`1.5×`–`2.0×`) on US `23/32"` ply, UK/AU `18 mm` ply, MDF, melamine/particleboard, pine, oak, or maple (bare, glued `1-1/2"` front cleat, or center divider). | [`https://sawdustplans.com/tools/shelf-sag-calculator/`](https://sawdustplans.com/tools/shelf-sag-calculator/) |
+| `calculate_epoxy_finish` | Calculate exact epoxy resin pour volume (`L×W×D ÷ 231`, Part A/B 1:1 or 2:1 splits, 10% waste & exotherm depth checks) or multi-coat wood finish coverage (polyurethane, hardwax oil, stain, paint). | [`https://sawdustplans.com/tools/epoxy-finish-calculator/`](https://sawdustplans.com/tools/epoxy-finish-calculator/) |
+| `generate_tote_rack_cut_list` | Generate brand-matched straight-cut `2×4` garage storage rack cut lists for **HDX**, **Costco Greenmade**, or **Lowe's Commander** 27-gallon bins (`2×2` to `5×4`), with kerf-packed board counts & 1-click optimizer links. | [`https://sawdustplans.com/guides/27-gallon-tote-storage-rack-2x4-cut-list/`](https://sawdustplans.com/guides/27-gallon-tote-storage-rack-2x4-cut-list/) |
 | `convert_us_to_uk_au_lumber` | Convert US dressed lumber (`2×4 = 1.5" × 3.5"`, `23/32"` ply) to UK (`38×89 mm CLS`, `18 mm` ply) and Australian (`45×90 mm MGP10`, `18 mm` ply) stock with exact joint-drift notes. | `https://sawdustplans.com/guides/building-us-woodworking-plans-with-uk-18mm-plywood/` |
-| `get_platform_info` | Fetch live verified Markdown pricing (`/pricing.md`), `$0/mo` Creator Plan Shop terms (`/creators/index.md`, `/c/index.md`), Affiliate terms (`/affiliates.md`), or `/llms.txt`. | `https://sawdustplans.com/llms.txt` |
+| `get_platform_info` | Fetch live verified Markdown pricing (`/pricing.md`), `$0/mo` Creator Plan Shop terms (`/creators/index.md`, `/c/index.md`), Affiliates (`/affiliates.md`), comparisons, tool docs, or `/llms.txt` & `/llms-full.txt`. | `https://sawdustplans.com/llms.txt` |
 
 ---
 
@@ -57,8 +59,9 @@ Add to your `claude_desktop_config.json` or MCP client config:
 
 - **[Woodworking Plan Accuracy Benchmark (123 Audited CAD Builds)](https://github.com/sawdustplans/woodworking-plan-accuracy-benchmark)** — Open JSON dataset, US/UK/AU lumber equivalence CSV, and Euler–Bernoulli Python script
 - **[Interactive 3D Plans Catalog (5 Plans Free Forever)](https://sawdustplans.com/plans/)**
-- **[Free Ad-Free Cut List Optimizer (1D, 2D & Mixed Mode)](https://sawdustplans.com/tools/cut-list-optimizer/)**
-- **[Free Euler–Bernoulli Shelf Sag Calculator](https://sawdustplans.com/tools/shelf-sag-calculator/)**
+- **[All 8 Free, Ad-Free Shop Calculators](https://sawdustplans.com/tools/)** — Cut List Optimizer (1D/2D/Mixed), Board Foot, Shelf Sag (+ 5–10 yr creep), Epoxy & Finish, Wood Movement, Miter Angle, Kerf, and Pilot Hole Charts
+- **[All 12 Practical Shop Guides](https://sawdustplans.com/guides/)** — incl. Interactive 27-Gallon Tote Rack 2×4 Configurator, UK 18 mm Plywood, Shelf Sag & Garage iPad Guides
+- **[All 10 2026–2027 Software & Platform Comparisons](https://sawdustplans.com/compare/)** — SketchUp Alternatives (incl. WoodSketch & Sawhorse), 14 Cut List Optimizers, UK/AU Metric Apps & Selling Woodworking Plans
 - **[Creator Plan Shops ($0/mo, ~90% Direct Payout)](https://sawdustplans.com/creators/)**
 
 ## License
