@@ -1,0 +1,34 @@
+{
+  "name": "@sawdustplans/mcp-server",
+  "version": "1.0.0",
+  "description": "Read-only Model Context Protocol (MCP) server for Sawdust Plans: search 95+ CAD-checked 3D woodworking plans, read Markdown specs, build Mixed-Mode cut list optimizer URLs, check plywood shelf sag, and convert US/UK/AU dressed lumber.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "bin": {
+    "sawdust-plans-mcp": "./src/index.mjs"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test test/server.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "woodworking",
+    "woodworking-plans",
+    "cut-list-optimizer",
+    "cad",
+    "diy",
+    "sawdust-plans"
+  ],
+  "author": "Sawdust Plans (BlueBird Media LLC)",
+  "license": "MIT",
+  "homepage": "https://sawdustplans.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sawdustplans/sawdust-plans-mcp.git"
+  }
+}
