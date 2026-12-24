@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sawdustplans/sawdust-plans-mcp",
+  "title": "Sawdust Plans MCP",
+  "description": "Read-only MCP server for Sawdust Plans (sawdustplans.com): search 95+ CAD-verified 3D woodworking plans, read Markdown specs, build Mixed-Mode cut list optimizer links, check plywood shelf sag, and convert US/UK/AU lumber.",
+  "repository": {
+    "url": "https://github.com/sawdustplans/sawdust-plans-mcp",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@sawdustplans/mcp-server",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

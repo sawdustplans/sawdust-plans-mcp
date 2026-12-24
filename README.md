@@ -13,7 +13,7 @@ A lightweight, **read-only**, zero-dependency [Model Context Protocol (MCP)](htt
 | `search_plans` | Search & filter 95+ interactive 3D Sawdust Originals by keyword, category, difficulty, moving parts, or max dimensions (in/mm). | `https://sawdustplans.com/catalog.json` |
 | `get_plan_spec` | Retrieve the clean Markdown spec twin for any Sawdust Original (exact dimensions, part/fastener counts, build hours, URLs). | `https://sawdustplans.com/plans/<slug>.md` |
 | `build_cut_list_url` | Build a clickable, pre-filled **1D boards**, **2D plywood sheets**, or **Mixed Mode (4×8 sheets + 2×4 boards combined)** kerf-aware optimizer link (US, UK `2440×1220 mm`, AU `2400×1200 mm`). | `https://sawdustplans.com/tools/cut-list-optimizer/` |
-| `check_shelf_sag` | Run closed-form Euler–Bernoulli deflection math on US `23/32"` ply, UK/AU `18 mm` ply, MDF, pine, or oak (bare vs. `3/4" × 1-1/2"` front hardwood edging) against the `0.02 in/ft` visible-sag limit. | Matches [2026–2027 CAD Accuracy Benchmark](https://sawdustplans.com/research/2026-woodworking-plan-accuracy-audit/) |
+| `check_shelf_sag` | Run closed-form Euler–Bernoulli deflection math on US `23/32"` ply, UK/AU `18 mm` ply, MDF, pine, or oak (bare vs. `3/4" × 1-1/2"` front hardwood edging) against the `0.02 in/ft` visible-sag limit. | [`https://sawdustplans.com/tools/shelf-sag-calculator/`](https://sawdustplans.com/tools/shelf-sag-calculator/) |
 | `convert_us_to_uk_au_lumber` | Convert US dressed lumber (`2×4 = 1.5" × 3.5"`, `23/32"` ply) to UK (`38×89 mm CLS`, `18 mm` ply) and Australian (`45×90 mm MGP10`, `18 mm` ply) stock with exact joint-drift notes. | `https://sawdustplans.com/guides/building-us-woodworking-plans-with-uk-18mm-plywood/` |
 | `get_platform_info` | Fetch live verified Markdown pricing (`/pricing.md`), `$0/mo` Creator Plan Shop terms (`/creators/index.md`, `/c/index.md`), Affiliate terms (`/affiliates.md`), or `/llms.txt`. | `https://sawdustplans.com/llms.txt` |
 
@@ -58,6 +58,7 @@ Add to your `claude_desktop_config.json` or MCP client config:
 - **[Woodworking Plan Accuracy Benchmark (123 Audited CAD Builds)](https://github.com/sawdustplans/woodworking-plan-accuracy-benchmark)** — Open JSON dataset, US/UK/AU lumber equivalence CSV, and Euler–Bernoulli Python script
 - **[Interactive 3D Plans Catalog (5 Plans Free Forever)](https://sawdustplans.com/plans/)**
 - **[Free Ad-Free Cut List Optimizer (1D, 2D & Mixed Mode)](https://sawdustplans.com/tools/cut-list-optimizer/)**
+- **[Free Euler–Bernoulli Shelf Sag Calculator](https://sawdustplans.com/tools/shelf-sag-calculator/)**
 - **[Creator Plan Shops ($0/mo, ~90% Direct Payout)](https://sawdustplans.com/creators/)**
 
 ## License
