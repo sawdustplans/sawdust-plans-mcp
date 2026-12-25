@@ -19,7 +19,7 @@
 import { createInterface } from "node:readline";
 
 const SITE_URL = (process.env.SAWDUST_BASE_URL || "https://sawdustplans.com").replace(/\/+$/, "");
-const SERVER_INFO = { name: "sawdust-plans-mcp", version: "1.1.0" };
+const SERVER_INFO = { name: "sawdust-plans-mcp", version: "1.2.0" };
 const SUPPORTED_PROTOCOL = "2024-11-05";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
@@ -86,7 +86,7 @@ const LUMBER_MAP = [
 
 async function fetchJson(url) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "sawdust-plans-mcp/1.1 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
+    headers: { "User-Agent": "sawdust-plans-mcp/1.2 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
   return res.json();
@@ -94,7 +94,7 @@ async function fetchJson(url) {
 
 async function fetchText(url) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "sawdust-plans-mcp/1.1 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
+    headers: { "User-Agent": "sawdust-plans-mcp/1.2 (+https://github.com/sawdustplans/sawdust-plans-mcp)" },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
   return res.text();
@@ -334,6 +334,134 @@ export function generateToteRackCutList({ brand = "hdx", cols = 4, rows = 3 } = 
   };
 }
 
+export function calculateDrawerBox({
+  opening_width_in = 18,
+  opening_height_in = 7,
+  cabinet_depth_in = 22,
+  slide_type = "side",
+  side_thickness_in = 0.5,
+  joinery = "butt",
+  bottom_groove_in = 0.25,
+  qty = 1,
+} = {}) {
+  const ow = Number(opening_width_in);
+  const oh = Number(opening_height_in);
+  const cd = Number(cabinet_depth_in);
+  const th = Number(side_thickness_in) || 0.5;
+  const gr = Number(bottom_groove_in) || 0;
+  const n = Math.max(1, Math.min(20, Math.round(Number(qty) || 1)));
+  if (!Number.isFinite(ow) || ow <= 4 || !Number.isFinite(oh) || oh <= 2 || !Number.isFinite(cd) || cd <= 8) {
+    throw new Error("Provide realistic opening_width_in (>4), opening_height_in (>2), and cabinet_depth_in (>8).");
+  }
+  const slideLenIn = Math.min(24, Math.max(9, Math.floor((cd - 1.0) / 3) * 3));
+  let outerW = ow - 1.0;
+  let boxD = slideLenIn;
+  let boxH = Math.max(2.5, oh - 1.0);
+  let warning = null;
+
+  if (slide_type === "blum563h") {
+    const innerW = ow - 42 / 25.4;
+    outerW = innerW + 2 * th;
+    boxH = Math.max(2.5, oh - 0.875);
+    if (th > 0.635) {
+      warning = 'Side thickness exceeds Blum Tandem 563H max of 5/8" (16 mm) — use Blum 563F or 1/2"-5/8" sides.';
+    }
+  } else if (slide_type === "blum563f") {
+    const innerW = ow - 49 / 25.4;
+    outerW = innerW + 2 * th;
+    boxH = Math.max(2.5, oh - 0.875);
+  } else if (slide_type === "wood") {
+    outerW = ow - 0.125;
+    boxD = Math.max(6, cd - 1.0);
+    boxH = Math.max(2.5, oh - 0.1875);
+  }
+
+  const innerW = Math.max(1, outerW - 2 * th);
+  const innerD = Math.max(1, boxD - 2 * th);
+  const fbLen = joinery === "dovetail" ? outerW : joinery === "rabbet" ? innerW + 0.5 : innerW;
+  const botW = gr > 0 ? innerW + 2 * gr - 0.0625 : outerW;
+  const botD = gr > 0 ? innerD + 2 * gr - 0.0625 : boxD;
+
+  const r3 = (v) => Number(v.toFixed(3));
+  const optUrl = `${SITE_URL}/tools/cut-list-optimizer/?mode=sheets&unit=in&stock=96x48&kerf=0.125&grain=1&parts=${encodeURIComponent(
+    `DrawerSide:${r3(boxD)}x${r3(boxH)}x${2 * n},FrontBack:${r3(fbLen)}x${r3(boxH)}x${2 * n}`,
+  )}`;
+
+  return {
+    slide_type,
+    drawer_count: n,
+    recommended_slide_length_in: slide_type === "wood" ? null : slideLenIn,
+    box_outer_in: { width: r3(outerW), depth: r3(boxD), height: r3(boxH) },
+    parts_cut_list_in: [
+      { part: "Left & Right Sides", qty: 2 * n, length: r3(boxD), height: r3(boxH), thickness: th },
+      { part: "Front & Back", qty: 2 * n, length: r3(fbLen), height: r3(boxH), thickness: th },
+      { part: '1/4" Plywood Bottom', qty: n, width: r3(botW), depth: r3(botD) },
+    ],
+    warning,
+    optimizer_url: optUrl,
+    calculator_url: `${SITE_URL}/tools/drawer-box-calculator/`,
+  };
+}
+
+export function calculateCabinetDoor({
+  width_in = 30,
+  height_in = 28,
+  style = "half",
+  doors = 2,
+  gap_in = 0.125,
+  stile_width_in = 2.25,
+  groove_depth_in = 0.375,
+} = {}) {
+  const w = Number(width_in);
+  const h = Number(height_in);
+  const gap = Number(gap_in) || 0.125;
+  const sw = Number(stile_width_in) || 2.25;
+  const gr = Number(groove_depth_in) || 0.375;
+  const nDoors = Number(doors) === 1 ? 1 : 2;
+  if (!Number.isFinite(w) || w <= 4 || !Number.isFinite(h) || h <= 4) {
+    throw new Error("Provide positive cabinet width_in and height_in (>4 in).");
+  }
+
+  let totalW = w;
+  let doorH = h;
+  let hinge = '1/2" overlay compact or 35 mm straight-arm Euro hinge (K = 5 mm, 22.5 mm bore center on 0 mm plate)';
+  if (style === "half") {
+    totalW = w + 1.0 - (nDoors === 2 ? gap : 0);
+    doorH = h + 1.0;
+  } else if (style === "full_ff") {
+    totalW = w + 2.5 - (nDoors === 2 ? gap : 0);
+    doorH = h + 2.5;
+    hinge = '1-1/4" full-overlay face-frame hinge (verify jig setback, typically K = 3-5 mm)';
+  } else if (style === "frameless") {
+    totalW = w - gap - (nDoors === 2 ? gap : 0);
+    doorH = h - gap;
+    hinge = "Straight-arm 110 deg Euro hinge + 0 mm plate (K = 5 mm -> 13 mm overlay; 22.5 mm bore center)";
+  } else {
+    totalW = w - (nDoors === 2 ? 3 * gap : 2 * gap);
+    doorH = h - 2 * gap;
+    hinge = "Cranked inset 110 deg Euro hinge (0 mm plate, K = 4-5 mm) or mortised butt hinges";
+  }
+
+  const doorW = Math.max(3, nDoors === 2 ? totalW / 2 : totalW);
+  const railLen = Math.max(1, doorW - 2 * sw + 2 * gr);
+  const panelW = Math.max(1, doorW - 2 * sw + 2 * gr - 0.125);
+  const panelH = Math.max(1, doorH - 2 * sw + 2 * gr - 0.125);
+  const r3 = (v) => Number(v.toFixed(3));
+
+  return {
+    style,
+    doors: nDoors,
+    finished_door_in: { width: r3(doorW), height: r3(doorH) },
+    shaker_5pc_cut_list_in: {
+      stiles: { qty: 2 * nDoors, length: r3(doorH), width: sw },
+      rails: { qty: 2 * nDoors, length: r3(railLen), width: sw },
+      center_panel_1_4_ply: { qty: nDoors, width: r3(panelW), height: r3(panelH), expansion_clearance_in: 0.125 },
+    },
+    hinge_guidance: hinge,
+    calculator_url: `${SITE_URL}/tools/cabinet-door-calculator/`,
+  };
+}
+
 export function buildCutListUrl({
   mode = "mixed",
   unit = "in",
@@ -526,6 +654,41 @@ const TOOLS = [
     },
   },
   {
+    name: "calculate_drawer_box",
+    description:
+      "Calculate exact drawer box side, front/back, and 1/4\" dado bottom cut lists for 1/2\" side-mount slides, Blum Tandem 563H (Opening - 42 mm; 5/8\" max sides), Blum Tandem 563F (Opening - 49 mm; 3/4\" sides), or wood runners + 1-click Cut List Optimizer link.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        opening_width_in: { type: "number", description: "Inside cabinet opening width in inches (default 18)." },
+        opening_height_in: { type: "number", description: "Inside cabinet opening height in inches (default 7)." },
+        cabinet_depth_in: { type: "number", description: "Inside cabinet depth in inches (default 22)." },
+        slide_type: { type: "string", enum: ["side", "blum563h", "blum563f", "euro", "wood"], description: "Slide hardware type (default: side)." },
+        side_thickness_in: { type: "number", description: "Drawer side material thickness in inches (e.g. 0.5, 0.625, 0.71875, 0.75)." },
+        joinery: { type: "string", enum: ["butt", "rabbet", "dovetail"], description: "Corner joinery (default: butt)." },
+        bottom_groove_in: { type: "number", description: "1/4\" bottom dado depth in inches (default 0.25)." },
+        qty: { type: "number", description: "Number of identical drawers (default 1)." },
+      },
+    },
+  },
+  {
+    name: "calculate_cabinet_door",
+    description:
+      "Calculate single or double cabinet door dimensions for 1/2\" overlay, 1-1/4\" full overlay, frameless European cabinets, or inset doors, plus 5-piece Shaker stile/rail/panel cut lists and 35 mm Euro hinge K-distance bore guidance.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        width_in: { type: "number", description: "Cabinet opening width (or carcass outer width for frameless) in inches (default 30)." },
+        height_in: { type: "number", description: "Cabinet opening height (or carcass outer height for frameless) in inches (default 28)." },
+        style: { type: "string", enum: ["half", "full_ff", "frameless", "inset"], description: "Overlay or inset cabinet style (default: half)." },
+        doors: { type: "number", enum: [1, 2], description: "Single door (1) or double pair (2; default 2)." },
+        gap_in: { type: "number", description: "Reveal / center gap in inches (default 0.125)." },
+        stile_width_in: { type: "number", description: "Shaker stile/rail width in inches (default 2.25)." },
+        groove_depth_in: { type: "number", description: "Shaker tongue & groove depth in inches (default 0.375)." },
+      },
+    },
+  },
+  {
     name: "convert_us_to_uk_au_lumber",
     description:
       "Look up actual dressed US lumber sizes (2x4, 1x6, 23/32\" ply, etc.) alongside UK CLS/18mm ply (2440x1220mm) and Australian MGP10/18mm ply (2400x1200mm) equivalents and interior-clearance drift warnings.",
@@ -555,6 +718,10 @@ const TOOLS = [
             "llms_full",
             "shelf_sag",
             "epoxy_finish",
+            "drawer_box",
+            "cabinet_door",
+            "fraction_calc",
+            "tools_hub",
             "tote_rack",
             "sketchup_alternatives",
             "cut_list_optimizers",
@@ -624,6 +791,14 @@ async function handleToolCall(name, args = {}) {
     return generateToteRackCutList(args);
   }
 
+  if (name === "calculate_drawer_box") {
+    return calculateDrawerBox(args);
+  }
+
+  if (name === "calculate_cabinet_door") {
+    return calculateCabinetDoor(args);
+  }
+
   if (name === "convert_us_to_uk_au_lumber") {
     return convertUsToUkAuLumber(args);
   }
@@ -637,8 +812,12 @@ async function handleToolCall(name, args = {}) {
       accuracy_study: "/research/2026-woodworking-plan-accuracy-audit.md",
       llms_txt: "/llms.txt",
       llms_full: "/llms-full.txt",
+      tools_hub: "/tools/index.md",
       shelf_sag: "/tools/shelf-sag-calculator.md",
       epoxy_finish: "/tools/epoxy-finish-calculator.md",
+      drawer_box: "/tools/drawer-box-calculator.md",
+      cabinet_door: "/tools/cabinet-door-calculator.md",
+      fraction_calc: "/tools/fraction-calculator.md",
       tote_rack: "/guides/27-gallon-tote-storage-rack-2x4-cut-list.md",
       sketchup_alternatives: "/compare/sketchup-alternatives-for-woodworking.md",
       cut_list_optimizers: "/compare/best-cut-list-optimizers.md",

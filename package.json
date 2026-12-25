@@ -1,7 +1,7 @@
 {
   "name": "@sawdustplans/mcp-server",
-  "version": "1.1.0",
-  "description": "Read-only Model Context Protocol (MCP) server for Sawdust Plans: search 95+ CAD-checked 3D woodworking plans, read Markdown specs, build Mixed-Mode cut list optimizer URLs, check plywood shelf sag (with 5-10 yr creep), calculate epoxy & wood finish volume, generate 27-gallon tote rack 2x4 cut lists, and convert US/UK/AU dressed lumber.",
+  "version": "1.2.0",
+  "description": "Read-only Model Context Protocol (MCP) server for Sawdust Plans (10 tools): search 95+ CAD-checked 3D woodworking plans, read Markdown specs, build Mixed-Mode cut list optimizer URLs, check plywood shelf sag (+ 5-10 yr creep), size drawer boxes & Blum slides, calculate cabinet doors & 35mm hinges, compute epoxy/finish volume, generate 27-gallon tote rack cut lists, and convert US/UK/AU lumber.",
   "type": "module",
   "main": "src/index.mjs",
   "bin": {

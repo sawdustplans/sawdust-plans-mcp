@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildCutListUrl,
+  calculateCabinetDoor,
+  calculateDrawerBox,
   calculateEpoxyFinish,
   checkShelfSag,
   convertUsToUkAuLumber,
@@ -52,6 +54,23 @@ test("generateToteRackCutList outputs exact kerf-packed 2x4 counts and auto-swit
   const wide = generateToteRackCutList({ brand: "costco", cols: 5, rows: 4 });
   assert.equal(wide.capacity_totes, 20);
   assert.match(wide.optimizer_url, /stock=120/);
+});
+
+test("calculateDrawerBox handles side-mount and flags 3/4 in sides on Blum 563H", () => {
+  const side = calculateDrawerBox({ opening_width_in: 18, opening_height_in: 7, cabinet_depth_in: 22, slide_type: "side", side_thickness_in: 0.5, qty: 3 });
+  assert.equal(side.box_outer_in.width, 17);
+  assert.equal(side.recommended_slide_length_in, 21);
+  assert.equal(side.warning, null);
+
+  const badBlum = calculateDrawerBox({ opening_width_in: 18, slide_type: "blum563h", side_thickness_in: 0.75 });
+  assert.ok(badBlum.warning && badBlum.warning.includes("563F"));
+});
+
+test("calculateCabinetDoor sizes double 1/2 in overlay doors & 5-piece Shaker cuts", () => {
+  const dbl = calculateCabinetDoor({ width_in: 30, height_in: 28, style: "half", doors: 2 });
+  assert.equal(dbl.finished_door_in.width, 15.438);
+  assert.equal(dbl.finished_door_in.height, 29);
+  assert.equal(dbl.shaker_5pc_cut_list_in.stiles.qty, 4);
 });
 
 test("buildCutListUrl creates valid Mixed Mode deep link with sheets + boards", () => {
@@ -114,7 +133,7 @@ test("MCP stdio JSON-RPC initialize + tools/list + tools/call roundtrip", async 
   child.kill();
 
   assert.equal(responses[0].result.serverInfo.name, "sawdust-plans-mcp");
-  assert.equal(responses[1].result.tools.length, 8);
+  assert.equal(responses[1].result.tools.length, 10);
   const sagPayload = JSON.parse(responses[2].result.content[0].text);
   assert.equal(sagPayload.span_in, 36);
   assert.equal(sagPayload.passes_sagulator_limit, false);
