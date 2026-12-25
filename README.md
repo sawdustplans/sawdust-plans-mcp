@@ -1,5 +1,7 @@
 # Sawdust Plans MCP Server (`sawdust-plans-mcp`)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-sawdustplans-sawdust-plans-mcp-ed635deb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-sawdustplans-sawdust-plans-mcp-ed635deb)
+
 A lightweight, **read-only**, zero-dependency [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for **[Sawdust Plans](https://sawdustplans.com/)** — allowing Claude, ChatGPT, Cursor, Windsurf, and AI coding/shop assistants to search **95+ CAD-verified 3D woodworking plans**, read clean Markdown specifications, generate pre-filled **1D / 2D / Mixed-Mode Cut List Optimizer** links, verify **plywood shelf sag**, and convert **US nominal/dressed lumber to UK & Australian metric stock**.
 
 > **Identity & Scope Note:** Official open-source MCP server by **Sawdust Plans (`sawdustplans.com`, BlueBird Media LLC, Colorado, USA)** — independent of `sawdust.diy`, Windows `SawDust`, and unrelated Etsy shops. Read-only access to public metadata and calculators only (zero private CAD geometry vaults or paid PDFs).
