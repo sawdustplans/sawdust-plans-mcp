@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.sawdustplans/sawdust-plans-mcp",
-  "title": "Sawdust Plans MCP",
-  "description": "Read-only MCP server for Sawdust Plans (sawdustplans.com): search 95+ CAD-verified 3D woodworking plans, read Markdown specs, build Mixed-Mode cut list optimizer links, check plywood shelf sag, and convert US/UK/AU lumber.",
+  "title": "Sawdust Plans MCP (12 Woodworking Tools)",
+  "description": "All-in-one read-only woodworking MCP server: Mixed-Mode cut list optimizer links, Euler-Bernoulli shelf sag + creep, NHLA board feet, Blum Tandem 563H/563F drawer box clearances, Shaker 35mm Euro hinge doors, USDA wood movement, epoxy/finish volume, US/UK/AU/CA/EU lumber conversion & 95+ CAD-verified 3D plans.",
   "repository": {
     "url": "https://github.com/sawdustplans/sawdust-plans-mcp",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@sawdustplans/mcp-server",
-      "version": "1.0.0",
+      "version": "1.3.0",
       "transport": {
         "type": "stdio"
       }
