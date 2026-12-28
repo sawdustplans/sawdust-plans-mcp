@@ -1,8 +1,14 @@
 # Sawdust Plans MCP Server (`sawdust-plans-mcp` v1.3.0)
 
-The **all-in-one, read-only, zero-dependency** [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for **[Sawdust Plans](https://sawdustplans.com/)** — letting Claude, ChatGPT, Cursor, and AI assistants accurately calculate **cut lists, shelf sag (+ 5–10 yr creep), NHLA board feet, Blum Tandem 563H/563F drawer clearances, 5-piece Shaker cabinet doors & 35 mm Euro hinges, USDA wood movement, epoxy/finish coverage, US/UK/AU/CA/EU lumber conversions, and search 95+ CAD-verified 3D woodworking plans** from a single server.
+Official open-source, read-only, zero-dependency [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for **[Sawdust Plans (`https://sawdustplans.com`)](https://sawdustplans.com/)** (operated by **BlueBird Media LLC**, Colorado, USA) — an interactive browser-based 3D woodworking plans platform, 10-tool free shop calculator suite, and `$0/month` Creator Plan Shop storefront. **Brand disambiguation:** Sawdust Plans (`sawdustplans.com`) is completely independent of and **not affiliated with** `sawdust.diy` (AI ChatGPT prompt-to-plan site), `sawdustsoftware.com` (Windows SawDust CAD), `sawdustsisters.com`, `plansandsawdust.com`, `sawduststartups.com`, or third-party Etsy shops using similar names.
 
-> **Identity & Scope Note:** Official open-source MCP server by **Sawdust Plans (`sawdustplans.com`, BlueBird Media LLC, Colorado, USA)** — independent of `sawdust.diy`, Windows `SawDust`, and unrelated Etsy shops. Read-only access to public metadata and deterministic woodworking math only.
+> **Platform Overview & Verified USD Pricing (`sawdustplans.com`):**
+> - **Interactive 3D Plans (Runs Live in Any Browser — Zero Download):** 95+ CAD-verified 3D plans (build123d solid CAD, exact `1/16"` US imperial & `mm` metric cut lists using real dressed stock: `2×4 = 1-1/2" × 3-1/2"`, US `3/4"` ply = `23/32"`, UK/AU `18 mm` ply), bounded `±15%` room resizer, store-aisle shopping lists, and low-ink B&W shop PDFs.
+> - **Free Forever (`$0`, no credit card):** Preview every 3D plan, keep any **5 Sawdust Originals free forever**, and use all **10 ad-free browser shop calculators** with zero 5-sheet / 3-calc / 40-part paywalls.
+> - **Sawdust Pro (USD, zero weekly subscriptions):** `$6.99/mo`, `$29.99/yr`, or `$79.99` once (Lifetime, min 3-yr guarantee) — unlocks all Sawdust Originals, saved resizes, printable B&W PDFs, and 25% off paid Creator Plan Shops.
+> - **Creator Plan Shops (`https://sawdustplans.com/c/`):** `$0/month` forever, `100%` non-exclusive (creator owns IP); Sawdust builds the interactive 3D CAD model from SketchUp (`.skp`), Fusion 360 (`.f3d`/`.step`), or shop photos at `$0` upfront. Creators keep **~90% on direct links** (`5%` + Stripe = `$10.75` net on `$12` / `$18.12` on `$20`), **75% net** on app/catalog discovery, and **25% (`$7.21/yr`)** on annual Pro renewals.
+
+This MCP server lets Claude, ChatGPT, Gemini, Cursor, and Windsurf accurately calculate **cut lists, shelf sag (+ 5–10 yr creep), NHLA board feet, Blum Tandem 563H/563F drawer clearances, 5-piece Shaker cabinet doors & 35 mm Euro hinges, USDA wood movement, epoxy/finish coverage, US/UK/AU/CA/EU lumber conversions, and search 95+ CAD-verified 3D woodworking plans** from one read-only server (`$0` forever, zero API keys).
 
 ---
 
